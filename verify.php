@@ -1,44 +1,46 @@
 <?php
 
-require_once 'PHPMailer/src/Exception.php';
-require_once 'PHPMailer/src/PHPMailer.php';
-require_once 'PHPMailer/src/SMTP.php';
+include "db.php";
 
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
-
-$mail = new PHPMailer(true);
-
-try {
-
-    $mail->isSMTP();
-
-    $mail->Host = 'smtp.gmail.com';
-    $mail->SMTPAuth = true;
-
-    $mail->Username = 'am08755223446@gmail.com';
-    $mail->Password = 'tpgc iubu jbfc xfkf';
-
-    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-    $mail->Port = 587;
-
-    $mail->setFrom(
-        'am08755223446@gmail.com',
-        'Registration Portal'
-    );
-
-    $mail->addAddress('USER_EMAIL@gmail.com');
-
-    $mail->isHTML(true);
-    $mail->Subject = 'Registration Verification OTP';
-    $mail->Body = 'Hello! Your verification code is <b>123456</b>';
-
-    $mail->send();
-
-    echo 'Email successfully sent!';
-
-} catch (Exception $e) {
-
-    echo 'Email could not be sent. Error: ' . $mail->ErrorInfo;
+if (!isset($_GET['token']) || empty($_GET['token'])) {
+    die("Invalid verification link.");
 }
+
+$token = $_GET['token'];
+
+$sql = "SELECT id, username, is_verified 
+        FROM users 
+        WHERE verification_token = ?";
+
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("s", $token);
+$stmt->execute();
+
+$result = $stmt->get_result();
+
+if ($result->num_rows == 0) {
+    die("Invalid or expired verification link.");
+}
+
+$user = $result->fetch_assoc();
+
+if ($user['is_verified'] == 1) {
+    die("Your email is already verified. You can login.");
+}
+
+$update = "UPDATE users 
+           SET is_verified = 1, verification_token = NULL 
+           WHERE id = ?";
+
+$stmt2 = $conn->prepare($update);
+$stmt2->bind_param("i", $user['id']);
+
+if ($stmt2->execute()) {
+    echo "<h2>Email Verified Successfully!</h2>";
+    echo "<p>Your account has been verified.</p>";
+    echo "<p><a href='login.php'>Click here to Login</a></p>";
+} else {
+    echo "Verification failed. Please try again.";
+}
+
 ?>

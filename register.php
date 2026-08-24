@@ -1,7 +1,7 @@
 <?php
 
 include "db.php";
-
+include "mail.php";
 $message = "";
 
 if (isset($_POST['register'])) {
@@ -29,10 +29,22 @@ if (isset($_POST['register'])) {
     );
 
     if ($stmt->execute()) {
-        $message = "Registration successful. Please verify your email.";
+
+    if (sendVerificationEmail($email, $username, $token)) {
+
+        $message = "Registration successful. Please check your email to verify your account.";
+
     } else {
-        $message = "Registration failed. Username or Email may already exist.";
+
+        $message = "Registration successful, but verification email could not be sent.";
+
     }
+
+} else {
+
+    $message = "Registration failed. Username or Email may already exist.";
+
+}
 }
 
 ?>
